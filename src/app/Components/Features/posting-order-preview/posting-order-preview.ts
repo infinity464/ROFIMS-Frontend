@@ -1345,7 +1345,7 @@ export class PostingOrderPreviewPageComponent implements OnInit {
         });
     }
 
-    // ── Corps Office অনুলিপি (Member Type first, then Corps, scoped to the org) ──
+    // ── Corps Office অনুলিপি (member type, mother org and corps must all match) ──
     /** Every Corps Office with its member types, mother org and assigned corps codes. */
     private offices: { orgId: number | null; memberTypeIds: number[]; corpsCodeIds: number[]; en: string; bn: string }[] = [];
 
@@ -1370,25 +1370,21 @@ export class PostingOrderPreviewPageComponent implements OnInit {
     /**
      * অনুলিপি lines: the distinct Corps Offices for the employees in this order.
      * Only ACTIVE offices are considered (filtered in loadCorpsOfficeMap).
-     * Gating order — MEMBER TYPE first, then CORPS:
-     *   1. keep only offices whose assigned Member Types INCLUDE the employee's
-     *      (an office is multi-select; it matches if ANY of its member types matches);
-     *   2. of those, the office(s) whose assigned corps includes the employee's EXACT
-     *      corps code (EmployeeInfo.Branch);
-     *   3. fallback — if no corps match (e.g. corps is অপ্রযোজ্য), every member-type
-     *      office under the employee's OWN mother organization.
-     * An employee with no member type produces no line. Bilingual; de-duplicated.
+     * An office is included only when an employee in this order has its member type,
+     * mother organization and exact corps code (EmployeeInfo.Branch). A missing or
+     * unmatched corps must not add other offices from the same organization.
+     * Bilingual; de-duplicated.
      */
     get corpsOfficeCopyLines(): string[] {
         const bn = this.isBangla;
         const seen = new Set<string>();
         const names: string[] = [];
         for (const emp of this.filteredEmployees) {
-            if (emp.memberTypeId == null) continue; // member type must match first
-            const mtOffices = this.offices.filter((o) => o.memberTypeIds.includes(emp.memberTypeId!));
-            let chosen = emp.corpsId != null ? mtOffices.filter((o) => o.corpsCodeIds.includes(emp.corpsId!)) : [];
-            if (chosen.length === 0 && emp.motherOrgId != null) chosen = mtOffices.filter((o) => o.orgId === emp.motherOrgId);
-            for (const off of chosen) {
+            if (emp.memberTypeId == null || emp.motherOrgId == null || emp.corpsId == null) continue;
+            for (const off of this.offices) {
+                if (off.orgId !== emp.motherOrgId ||
+                    !off.memberTypeIds.includes(emp.memberTypeId) ||
+                    !off.corpsCodeIds.includes(emp.corpsId)) continue;
                 const label = ((bn ? (off.bn || off.en) : off.en) || '').trim();
                 if (!label) continue;
                 const dk = label.toLowerCase();
