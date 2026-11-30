@@ -82,7 +82,7 @@
                                 </div>
                                 <!-- Row 2: Institution Name & Department/Group -->
                                 <div>
-                                    <label class="font-semibold block mb-2 text-700">Institution Name <span class="text-red-500">*</span></label>
+                                    <label class="font-semibold block mb-2 text-700">Institution Name</label>
                                     <div style="display: flex; align-items: center; gap: 0.35rem;">
                                         <div style="flex: 1; min-width: 0;">
                                             <p-select formControlName="instituteName" [options]="filteredInstitutionNameOptions" optionLabel="label" optionValue="value" placeholder="Select Institution" styleClass="w-full" [filter]="true" [showClear]="true" filterPlaceholder="Search Institution" appendTo="body"></p-select>
@@ -94,9 +94,6 @@
                                             (click)="openAddInstitutionDialog()">
                                         </button>
                                     </div>
-                                    @if (educationForm.get('instituteName')?.invalid && educationForm.get('instituteName')?.touched) {
-                                        <small class="text-red-500">Institution Name is required</small>
-                                    }
                                 </div>
                                 <div>
                                     <label class="font-semibold block mb-2 text-700">{{ departmentLabel }}</label>

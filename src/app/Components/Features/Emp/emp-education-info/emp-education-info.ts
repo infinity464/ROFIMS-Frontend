@@ -169,7 +169,7 @@ export class EmpEducationInfoComponent implements OnInit {
             educationId: [0],
             examName: [null, Validators.required],
             instituteType: [null, Validators.required],
-            instituteName: [null, Validators.required],
+            instituteName: [null],
             departmentName: [null],
             subjectName: [null, Validators.required],
             dateFrom: [null],
