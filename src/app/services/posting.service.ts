@@ -492,6 +492,11 @@ export class PostingService {
         return this.http.post<{ statusCode: number; description: string }>(`${API}/UpdateDraftInterPostingDetails`, { items });
     }
 
+    /** Delete an empty Draft Inter Posting (no members, no note-sheet generated). */
+    deleteDraftInterPosting(id: number): Observable<{ statusCode: number; description: string }> {
+        return this.http.delete<{ statusCode: number; description: string }>(`${API}/DeleteDraftInterPosting/${id}`);
+    }
+
     /** Get employees in a Draft Inter Posting from vw_DraftInterPostingWithEmployees view. */
     getDraftInterPostingEmployees(draftInterPostingMasterId: number): Observable<any[]> {
         return this.http.get<any[]>(`${API}/GetDraftInterPostingEmployees/${draftInterPostingMasterId}`);

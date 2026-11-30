@@ -175,7 +175,11 @@
                     <td>{{ row.detailCount }}</td>
                     <td>{{ row.createdBy || '-' }}</td>
                     <td class="text-center">
-                        <p-button *ngIf="canView" icon="pi pi-users" label="View Member" severity="primary" size="small" (onClick)="viewEmployees(row)"></p-button>
+                        <div class="flex align-items-center justify-content-center gap-1 flex-wrap">
+                            <p-button *ngIf="canView" icon="pi pi-users" label="View Member" severity="primary" size="small" (onClick)="viewEmployees(row)"></p-button>
+                            <p-button *ngIf="canDelete && row.detailCount === 0" icon="pi pi-trash" label="Delete" severity="danger" size="small" [outlined]="true"
+                                [loading]="deletingDraftId === row.id" (onClick)="deleteDraft(row)" pTooltip="Delete empty draft"></p-button>
+                        </div>
                     </td>
                 </tr>
             </ng-template>

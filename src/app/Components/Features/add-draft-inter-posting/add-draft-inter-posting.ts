@@ -110,6 +110,8 @@ export class AddDraftInterPostingComponent implements OnInit {
     removingMemberId: number | null = null;
     /** Employee id currently being removed from the draft top list (per-row loading state). */
     removingEmployeeId: number | null = null;
+    /** Draft master id currently being deleted (for per-row button loading state). */
+    deletingDraftId: number | null = null;
 
     /** All active Member Types (CommonCode 'EmployeeType'); `memberTypeOptions` exposes the accessible subset. */
     allMemberTypeOptions: { label: string; value: number }[] = [];
@@ -462,6 +464,49 @@ export class AddDraftInterPostingComponent implements OnInit {
             error: () => {
                 this.employeeModalLoading = false;
                 this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load employees.' });
+            }
+        });
+    }
+
+    /** Delete a saved draft that has no members left (empty drafts cannot otherwise be removed). */
+    deleteDraft(row: DraftInterPostingMasterDto): void {
+        if (!this.canDelete) {
+            this.messageService.add({ severity: 'warn', summary: 'Permission Denied', detail: 'You do not have permission to perform this action.' });
+            return;
+        }
+        if (row.detailCount > 0) {
+            this.messageService.add({ severity: 'warn', summary: 'Delete', detail: 'Only drafts with no members can be deleted.' });
+            return;
+        }
+        this.confirmationService.confirm({
+            header: 'Delete Draft',
+            message: `Delete draft "${row.draftInterPostingNo}"? This cannot be undone.`,
+            icon: 'pi pi-exclamation-triangle',
+            acceptButtonProps: { label: 'Delete', severity: 'danger' },
+            rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
+            accept: () => this.doDeleteDraft(row)
+        });
+    }
+
+    private doDeleteDraft(row: DraftInterPostingMasterDto): void {
+        this.deletingDraftId = row.id;
+        this.postingService.deleteDraftInterPosting(row.id).subscribe({
+            next: (res: { statusCode?: number; description?: string }) => {
+                this.deletingDraftId = null;
+                const ok = (res?.statusCode ?? 200) === 200;
+                this.messageService.add({
+                    severity: ok ? 'success' : 'warn',
+                    summary: 'Delete',
+                    detail: res?.description ?? (ok ? 'Draft deleted.' : 'Delete failed.')
+                });
+                if (ok) {
+                    if (this.editDraftId === row.id) this.onCancelEdit();
+                    this.loadDraftMasters();
+                }
+            },
+            error: (err: { error?: { description?: string }; message?: string }) => {
+                this.deletingDraftId = null;
+                this.messageService.add({ severity: 'error', summary: 'Delete', detail: err?.error?.description ?? err?.message ?? 'Failed to delete.' });
             }
         });
     }
