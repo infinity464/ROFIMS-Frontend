@@ -666,25 +666,6 @@ export class PostingOrderGenerateComponent implements OnInit {
         });
     }
 
-    /** After an order is generated in multi mode: refresh the note-sheet list (fully used
-     *  note-sheets drop out) and the remaining members, keeping the rest of the form for the
-     *  next order of a split. */
-    private refreshAfterMultiGenerate(): void {
-        this.loadApprovedNoteSheets(false, () => {
-            const stillAvailable = new Set(this.approvedNoteSheets.map(ns => ns.noteSheetId));
-            this.selectedNoteSheetIds = this.selectedNoteSheetIds.filter(id => stillAvailable.has(id));
-            // Generated members are gone from the list; whatever is left starts unchecked.
-            this.employees = this.employees.filter(e => !e.selected);
-            this.rebuildAutoReferences();
-            if (this.selectedNoteSheetIds.length === 0) {
-                this.employees = [];
-                this.multiPrimaryNoteSheetId = null;
-                return;
-            }
-            this.loadMultiMembers();
-        });
-    }
-
     // ─── Footer paragraphs ────────────────────────────────
 
     /** Pre-fill onulipi paragraphs from this page's posting-type onulipi-config (language-aware).
@@ -822,12 +803,7 @@ export class PostingOrderGenerateComponent implements OnInit {
         }).subscribe({
             next: (res) => {
                 this.saving = false;
-                if (res.statusCode === 200 && this.multi) {
-                    // Split: stay on the page so the remaining members can go into the next order.
-                    this.messageService.add({ severity: 'success', summary: this.isBangla ? 'সফল' : 'Success', detail: this.isBangla ? 'পোস্টিং অর্ডার তৈরি হয়েছে। অবশিষ্ট সদস্যদের জন্য আরেকটি আদেশ তৈরি করা যাবে।' : 'Posting Order generated. Remaining members can go into another order.' });
-                    this.refreshAfterMultiGenerate();
-                    if (this.showGeneratedList) this.loadGeneratedOrders();
-                } else if (res.statusCode === 200) {
+                if (res.statusCode === 200) {
                     this.messageService.add({ severity: 'success', summary: this.isBangla ? 'সফল' : 'Success', detail: this.isBangla ? 'পোস্টিং অর্ডার সফলভাবে তৈরি হয়েছে।' : 'Posting Order generated successfully.' });
                     // Reset form
                     this.employees = [];
