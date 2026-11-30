@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostBinding, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ReportSortState } from './report-sort.state';
@@ -44,7 +44,13 @@ export class ReportSortControlsComponent {
     private static nextId = 0;
     readonly id = `report-sort-${ReportSortControlsComponent.nextId++}`;
     @Input({ required: true }) state!: ReportSortState;
+    /** When false the sort fields are hidden entirely (e.g. per-person individual reports). */
+    @Input() showSortControls = true;
     @Output() sortChange = new EventEmitter<void>();
+
+    @HostBinding('style.display') get hostDisplay(): string | null {
+        return this.showSortControls ? null : 'none';
+    }
 
     readonly orderOptions = [
         { label: 'Overall Seniority', value: 'OverallSeniority' },
