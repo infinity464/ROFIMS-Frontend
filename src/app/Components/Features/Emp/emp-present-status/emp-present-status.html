@@ -81,8 +81,8 @@
 
                     <ng-template pTemplate="body" let-record>
                         <tr>
-                            <td>{{ getStatusLabel(record.presentStatusType) }}</td>
-                            <td>{{ formatDate(record.dated) }}</td>
+                            <td>{{ recordStatusLabel(record) }}</td>
+                            <td>{{ recordDateDisplay(record) }}</td>
                             <td>{{ record.profileShift ? 'Yes' : 'No' }}</td>
                             <td>{{ record.isActive ? 'Yes' : 'No' }}</td>
                             <td>
@@ -218,8 +218,16 @@
             <!-- ========== Absent ========== -->
             @if (selectedStatusType === PresentStatusType.Absent) {
                 <div>
-                    <label class="font-semibold block mb-2 text-700">Date <span class="text-red-500">*</span></label>
+                    <label class="font-semibold block mb-2 text-700">Date From <span class="text-red-500">*</span></label>
                     <p-datepicker formControlName="absentDate" dateFormat="dd-mm-yy" placeholder="Select Date" appendTo="body" styleClass="w-full"></p-datepicker>
+                </div>
+                <div>
+                    <label class="font-semibold block mb-2 text-700">Date To</label>
+                    <p-datepicker formControlName="absentDateTo" dateFormat="dd-mm-yy" placeholder="Select Date" appendTo="body" styleClass="w-full"></p-datepicker>
+                </div>
+                <div>
+                    <label class="font-semibold block mb-2 text-700">Total Days</label>
+                    <input pInputText class="w-full" [value]="absentDaysDisplay" placeholder="—" readonly />
                 </div>
                 <div>
                     <label class="font-semibold block mb-2 text-700">Absent Type <span class="text-red-500">*</span></label>
@@ -350,6 +358,14 @@
 
                 <!-- Absent -->
                 @if (viewRecord.presentStatusType === PresentStatusType.Absent) {
+                    <div class="ps-field">
+                        <span class="ps-field__label">Date From</span>
+                        <span class="ps-field__value">{{ formatDate(viewRecord.dated) }}</span>
+                    </div>
+                    <div class="ps-field">
+                        <span class="ps-field__label">Date To</span>
+                        <span class="ps-field__value">{{ formatDate(viewRecord.dateTo) }}</span>
+                    </div>
                     <div class="ps-field">
                         <span class="ps-field__label">Absent Type</span>
                         <span class="ps-field__value">{{ getAbsentTypeLabel(viewRecord.absentTypeID) }}</span>

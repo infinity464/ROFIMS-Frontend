@@ -144,7 +144,7 @@ export class EmpPresentStatus implements OnInit {
             rpoDate: [null], transferredUnit: [null], dateOfRelease: [null], dateOfReduceFromRabStrength: [null], rpoProfileShift: [false],
             rtuDate: [null], rtuTransferredUnit: [null], rtuCause: [''], rtuProfileShift: [false],
             deceasedDate: [null], deceasedPlace: [''], deceasedReason: [''], deceasedProfileShift: [false],
-            absentDate: [null], absentType: [null], incidentAbsentReport: [''], absentCourtOfInquiryReport: [''], absentProfileShift: [false],
+            absentDate: [null], absentDateTo: [null], absentType: [null], incidentAbsentReport: [''], absentCourtOfInquiryReport: [''], absentProfileShift: [false],
             arrestedDate: [null], incidentDetails: [''], arrestedCourtOfInquiryReport: [''], arrestedProfileShift: [false]
         });
 
@@ -178,7 +178,7 @@ export class EmpPresentStatus implements OnInit {
             'rpoDate', 'transferredUnit',
             'rtuDate', 'rtuTransferredUnit',
             'deceasedDate', 'deceasedPlace',
-            'absentDate', 'absentType',
+            'absentDate', 'absentDateTo', 'absentType',
             'arrestedDate'
         ];
 
@@ -338,6 +338,7 @@ export class EmpPresentStatus implements OnInit {
                     employeeID: d.EmployeeID ?? d.employeeID,
                     presentStatusType: d.PresentStatusType ?? d.presentStatusType,
                     dated: d.Dated ?? d.dated,
+                    dateTo: d.DateTo ?? d.dateTo,
                     profileShift: d.ProfileShift ?? d.profileShift ?? false,
                     transferredUnitID: d.TransferredUnitID ?? d.transferredUnitID,
                     motherOrgTransferredUnitID: d.MotherOrgTransferredUnitID ?? d.motherOrgTransferredUnitID,
@@ -382,7 +383,7 @@ export class EmpPresentStatus implements OnInit {
         this.presentStatusForm.reset({
             presentStatusType: PresentStatusType.OnDuty,
             rpoProfileShift: false, rtuProfileShift: false,
-            deceasedProfileShift: false, absentProfileShift: false, arrestedProfileShift: false
+            deceasedProfileShift: false, absentDateTo: null, absentProfileShift: false, arrestedProfileShift: false
         });
         this.selectedStatusType = PresentStatusType.OnDuty;
         this.fileRows = [];
@@ -413,7 +414,7 @@ export class EmpPresentStatus implements OnInit {
             rpoDate: null, transferredUnit: null, dateOfRelease: null, dateOfReduceFromRabStrength: null, rpoProfileShift: false,
             rtuDate: null, rtuTransferredUnit: null, rtuCause: '', rtuProfileShift: false,
             deceasedDate: null, deceasedPlace: '', deceasedReason: '', deceasedProfileShift: false,
-            absentDate: null, absentType: null, incidentAbsentReport: '', absentCourtOfInquiryReport: '', absentProfileShift: false,
+            absentDate: null, absentDateTo: null, absentType: null, incidentAbsentReport: '', absentCourtOfInquiryReport: '', absentProfileShift: false,
             arrestedDate: null, incidentDetails: '', arrestedCourtOfInquiryReport: '', arrestedProfileShift: false
         };
 
@@ -435,6 +436,7 @@ export class EmpPresentStatus implements OnInit {
             formValues.deceasedProfileShift = record.profileShift;
         } else if (st === PresentStatusType.Absent) {
             formValues.absentDate = dated;
+            formValues.absentDateTo = record.dateTo ? new Date(record.dateTo) : null;
             formValues.absentType = record.absentTypeID;
             formValues.incidentAbsentReport = record.absentReport || '';
             formValues.absentCourtOfInquiryReport = record.inquiryReport || '';
@@ -569,6 +571,7 @@ export class EmpPresentStatus implements OnInit {
             EmployeeID: this.selectedEmployeeId,
             PresentStatusType: st,
             Dated: dated,
+            DateTo: st === PresentStatusType.Absent ? this.toDateStr(f.absentDateTo) : null,
             ProfileShift: profileShift,
             TransferredUnitID: null,
             MotherOrgTransferredUnitID: motherOrgTransferredUnitID,
@@ -861,6 +864,47 @@ export class EmpPresentStatus implements OnInit {
         if (!dateStr) return 'N/A';
         try { return new Date(dateStr).toLocaleDateString('en-GB'); }
         catch { return dateStr; }
+    }
+
+    /** Inclusive day count between two dates (both ends counted), or null when either is missing/invalid. */
+    private dayCount(from: any, to: any): number | null {
+        if (!from || !to) return null;
+        const a = new Date(from);
+        const b = new Date(to);
+        if (isNaN(a.getTime()) || isNaN(b.getTime())) return null;
+        const ms = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
+            - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+        const days = Math.floor(ms / 86_400_000) + 1;
+        return days > 0 ? days : null;
+    }
+
+    /** Read-only "Total Days" for the Absent form, live-computed from Date From and Date To. */
+    get absentDaysDisplay(): string {
+        const days = this.dayCount(
+            this.presentStatusForm?.get('absentDate')?.value,
+            this.presentStatusForm?.get('absentDateTo')?.value
+        );
+        return days == null ? '' : String(days);
+    }
+
+    private recordAbsentDays(record: any): number | null {
+        if (record?.presentStatusType !== PresentStatusType.Absent) return null;
+        return this.dayCount(record.dated, record.dateTo);
+    }
+
+    /** Status label, with the day total appended for an Absent record that has both dates. */
+    recordStatusLabel(record: any): string {
+        const label = this.getStatusLabel(record.presentStatusType);
+        const days = this.recordAbsentDays(record);
+        return days == null ? label : `${label} - ${days} Days`;
+    }
+
+    /** Table date cell: the From–To range for Absent, otherwise the single date. */
+    recordDateDisplay(record: any): string {
+        if (record?.presentStatusType === PresentStatusType.Absent && record.dateTo) {
+            return `${this.formatDate(record.dated)} - ${this.formatDate(record.dateTo)}`;
+        }
+        return this.formatDate(record.dated);
     }
 
     // ========== Private Utilities ==========
