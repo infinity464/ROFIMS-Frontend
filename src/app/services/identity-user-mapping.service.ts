@@ -14,11 +14,14 @@ export interface IdentityUserMappingDto {
   /** API may return PascalCase */
   EmployeeId?: number | null;
   employeeName?: string | null;
+  employeeNameBN?: string | null;
   rabID?: string | null;
   serviceId?: string | null;
   rank?: string | null;
+  rankBN?: string | null;
   memberType?: string | null;
   appointment?: string | null;
+  appointmentBN?: string | null;
 }
 
 export interface EmployeeDropdownDto {

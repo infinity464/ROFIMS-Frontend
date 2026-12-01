@@ -532,6 +532,7 @@ export interface PostingOrderEmployeeRow {
     createdBy: string;
     createdDate: string;
     approvalEmployeeId: number | null;
+    approvalEmployeeName?: string | null;
     approvalStatus: string | null;
     approvalNote: string | null;
     cancelReason: string | null;

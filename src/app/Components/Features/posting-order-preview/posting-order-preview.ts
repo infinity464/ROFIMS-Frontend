@@ -560,6 +560,7 @@ export class PostingOrderPreviewPageComponent implements OnInit {
 
                     // Approval fields from the view
                     this.approvalEmployeeId = first.approvalEmployeeId ?? null;
+                    this.approvalEmployeeName = first.approvalEmployeeName ?? null;
                     this.approvalStatus = first.approvalStatus ?? null;
                     this.approvalNote = first.approvalNote ?? null;
                     this.cancelReason = first.cancelReason ?? null;
@@ -703,6 +704,23 @@ export class PostingOrderPreviewPageComponent implements OnInit {
 
     private loadApprovalPerson(employeeId: number | null): void {
         if (!employeeId) return;
+        // Identity mappings provide signature text independent of the viewer's member-type access.
+        this.approvalPersonName = this.approvalEmployeeName ?? '';
+        this.identityMappingService.getMappings().subscribe({
+            next: (mappings) => {
+                const mapped = (Array.isArray(mappings) ? mappings : []).find((item) =>
+                    Number(item.employeeId ?? item.EmployeeId) === employeeId
+                );
+                if (!mapped) return;
+                this.approvalPersonName ||= mapped.employeeName ?? '';
+                this.approvalPersonNameBN ||= mapped.employeeNameBN ?? '';
+                this.approvalPersonRank ||= mapped.rank ?? '';
+                this.approvalPersonRankBN ||= mapped.rankBN ?? '';
+                this.approvalPersonAppointment ||= mapped.appointment ?? '';
+                this.approvalPersonAppointmentBN ||= mapped.appointmentBN ?? '';
+            },
+            error: () => {}
+        });
         this.servingMembersService.getEmployeeBriefProfile(employeeId).subscribe({
             next: (emp) => {
                 if (emp) {
@@ -862,6 +880,24 @@ export class PostingOrderPreviewPageComponent implements OnInit {
                 }
 
                 if (ns?.finalApprovalId) {
+                    // Use the identity mapping as a fallback for signature text. The
+                    // brief profile is member-type scoped, but a signature on this
+                    // notesheet must still show the approver when that scope is empty.
+                    this.identityMappingService.getMappings().subscribe({
+                        next: (mappings) => {
+                            const mapped = (Array.isArray(mappings) ? mappings : []).find((item) =>
+                                Number(item.employeeId ?? item.EmployeeId) === Number(ns.finalApprovalId)
+                            );
+                            if (!mapped) return;
+                            this.approverName ||= mapped.employeeName ?? '';
+                            this.approverNameBN ||= mapped.employeeNameBN ?? '';
+                            this.approverRank ||= mapped.rank ?? '';
+                            this.approverRankBN ||= mapped.rankBN ?? '';
+                            this.approverAppointment ||= mapped.appointment ?? '';
+                            this.approverAppointmentBN ||= mapped.appointmentBN ?? '';
+                        },
+                        error: () => {}
+                    });
                     this.servingMembersService.getEmployeeBriefProfile(ns.finalApprovalId).subscribe({
                         next: (emp) => {
                             if (emp) {
